@@ -87,7 +87,8 @@ def main():
     jobs = [("corpus", *e) for e in OEUVRES]
     if not a.seulement_corpus:
         jobs += [("test", *e) for e in TEST_OEUVRES]
-    for ou, (auteur, mort, titre, *alts) in jobs:
+    for ou, auteur, mort, titre, *reste in jobs:
+        alts = reste[0] if reste else []
         if a.seulement and a.seulement.lower() not in titre.lower():
             continue
         sortie = a.sortie_corpus if ou == "corpus" else a.sortie_test
