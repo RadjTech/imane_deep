@@ -80,3 +80,22 @@ locaux : **lot 4 (1 024 caractères/pas), un seul essai à la fois (série)**. C
 - V2 devient : consigner RAM pic locale au lot 4 + estimer le pic GitHub (lot 8 :
   activations ×2, paramètres identiques) — décision de faisabilité C15 consignée.
 Tout le reste (critères V1/V3/V4, seed, pas, évals) inchangé.
+
+---
+
+## Amendement n°3 (daté, toujours AVANT tout essai réussi — deux kills 137 consécutifs)
+
+**Constat mécanique (le plus utile de C13)** : `att_delta_fw` met en cache l'état
+S_prev de CHAQUE position pour le BPTT — coût O(T × lot × têtes × dh²). Aux réglages
+initiaux (8 têtes, dh 96, lot 8) : ~6,2 Go PAR COUCHE delta ; en lot 4 : ~3 Go —
+tué par le noyau (137) deux fois, y compris en lot 4 (RAM bac à sable 1,9 Go).
+La forme smax tient juste en lot 4 mais reste au bord.
+
+**Correction** : têtes plus nombreuses et plus étroites — **TETES = 24 (dh = 32)**,
+cohérent avec la dimension de tête du projet (d = 96 → dh = 24 depuis C1). Le cache
+d'état delta est ÷9 (sonde mesurée : pic 922 Mo au lot 4 pour les DEUX mécanismes ;
+2,0 s/pas smax, 3,1 s/pas dlind-const) ; le nombre de boutons ne change pas (les
+formes dépendent de d, pas de H). Le lot 8 GitHub au dh 32 : ~1,6 Go de caches delta
+— TRÈS large dans 7 Go (estimation à vérifier au premier vrai run C15).
+Sonde d'évaluation : fenêtres de val pas 1024 au lieu de 512 (les évals dominaient
+le temps ; mécanique seulement). Lot local : 4. Tout le reste inchangé.

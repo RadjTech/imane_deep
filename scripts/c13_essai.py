@@ -42,9 +42,9 @@ import c8_github as c8g  # noqa: E402
 
 # --- surcharges C13 (PROTOCOLE_C13.md §1) : d=768, 8 têtes, 4 couches, T=256, lot 8 ---
 c8g.T = 256
-c8g.LOT = 8
+c8g.LOT = 8          # surchargé par --lot (amendement n°2)
 c8g.D = 768
-c8g.TETES = 8
+c8g.TETES = 24       # surchargé par --tetes (amendement n°3 : dh=32, cache d'état ÷9)
 
 
 def etendre_types(variante):
@@ -113,12 +113,15 @@ def main():
     ap.add_argument("--periode", type=int, default=5)
     ap.add_argument("--lot", type=int, default=8,
                     help="8 = cible GitHub (7 Go) ; 4 = bac à sable 1,9 Go (amendement n°2)")
+    ap.add_argument("--tetes", type=int, default=24,
+                    help="24 = amendement n°3 (dh=32, cache d'état delta ÷9) ; 8 = protocole initial")
     ap.add_argument("--arret", type=int, default=None)
     ap.add_argument("--reprendre", action="store_true")
     ap.add_argument("--data", default=os.path.join(RACINE, "data", "fr1m", "corpus.txt"))
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args()
-    c8g.LOT = a.lot  # amendement n°2 : lot réglable (RAM du bac à sable)
+    c8g.LOT = a.lot    # amendement n°2
+    c8g.TETES = a.tetes  # amendement n°3
     etendre_types(a.variante)
     os.makedirs(a.out_dir, exist_ok=True)
     fini = os.path.join(a.out_dir, "resume.json")
@@ -129,7 +132,7 @@ def main():
         raise SystemExit("--reprendre mais pas de checkpoint_reprise.npz — reprise impossible")
     if not a.reprendre and not os.path.exists(os.path.join(a.out_dir, "ENV.json")):
         env = c8g.infos_env()
-        env.update({"cycle": "c13", "d_model": c8g.D, "tetes": c8g.TETES, "couches": 4,
+        env.update({"cycle": "c13", "d_model": c8g.D, "tetes": a.tetes, "couches": 4,
                     "T": c8g.T, "lot": a.lot, "corpus": "data/fr1m",
                     "protocole": "propositions/PROTOCOLE_C13.md"})
         with open(os.path.join(a.out_dir, "ENV.json"), "w", encoding="utf-8") as f:
@@ -198,7 +201,7 @@ def main():
         np.savez_compressed(os.path.join(a.out_dir, "checkpoint_best.npz"), **meilleurs)
     ve = [r[3] for r in h]
     res = {"variante": a.variante, "types": types.split(","), "phi": phi, "seed": a.seed,
-           "budget": a.max_steps, "d_model": c8g.D, "couches": 4, "T": c8g.T, "lot": a.lot,
+           "budget": a.max_steps, "d_model": c8g.D, "couches": 4, "tetes": a.tetes, "T": c8g.T, "lot": a.lot,
            "corpus": os.path.basename(os.path.dirname(os.path.abspath(a.data))),
            "params": sum(v.size for v in P.values()),
            "val_entiere_best": meilleur, "pas_best": pas_best,
