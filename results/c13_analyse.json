@@ -1,0 +1,31 @@
+{
+ "V1_s_par_pas_hors_evals": {
+  "smax": 2.047300000000007,
+  "dlind-const": 3.307100000000048
+ },
+ "V2_ram_pic_mo": {
+  "smax": 1319.6796875,
+  "dlind-const": 1257.86328125
+ },
+ "V2_ok": true,
+ "V3_ecarts": {
+  "train": 0.0,
+  "val": 0.0,
+  "entiere": 0.0
+ },
+ "V3_points": [
+  0,
+  5,
+  10,
+  15,
+  20,
+  25,
+  30
+ ],
+ "V3_ok": true,
+ "V4_ok": true,
+ "decroissance_val": {
+  "smax": true,
+  "dlind-const": true
+ }
+}

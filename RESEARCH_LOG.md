@@ -499,3 +499,19 @@ alternative devient intéressante en absolu sur CPU.
 PROTOCOLE_C12.md commité avant construction (critères C12-V1 ≥ 60 M car., V2 gardes,
 V3 n-gramme référence). Phases suivantes : C13 essai d'échelle local, C14 sonde de pente,
 C15 grand entraînement segmenté.
+
+---
+
+## Cycle C13 — essai d'échelle d=768 × 4 couches (2026-11-27)
+
+**Statut** : ✅ terminé — V1 : smax 2,05 s/pas, dlind-const 3,31 s/pas (lot 4) ; V2 : RAM pic
+1 320 / 1 258 Mo (1,9 Go local) → lot 8 GitHub viable (~3 Go estimés < 7 Go) ; **V3 : reprise
+EXACTE 0.00e+00** (30 droits vs 15+15, 7 points communs) ; V4 : démarrage sain ✔.
+
+**Constat clé (amendements 1-3, tous AVANT tout essai réussi)** : cache BPTT de att_delta_fw
+= O(T·lot·têtes·dh²) → 6,2 Go/couche au dh 96 (2 kills 137) ; + pic évals (blocs de 16).
+Contournements : têtes étroites dh=32 (÷9), lot 4 local, évals par blocs de 4. Scripts
+protégés intacts.
+
+> Détail : `propositions/RESULTATS_C13.md` ; runs results/c13_*_s901 (seed 901 unique,
+> 30 pas, aucune conclusion de qualité — test non lu).

@@ -1,0 +1,27 @@
+{
+ "variante": "dlind-const",
+ "types": [
+  "dlind",
+  "dlind",
+  "dlind",
+  "dlind"
+ ],
+ "phi": "elu1",
+ "seed": 901,
+ "budget": 30,
+ "d_model": 768,
+ "couches": 4,
+ "tetes": 24,
+ "T": 256,
+ "lot": 4,
+ "corpus": "fr1m",
+ "params": 28621152,
+ "val_entiere_best": 2.5077611656599146,
+ "pas_best": 30,
+ "val_entiere_final": 2.5077611656599146,
+ "train_final": 2.532999038696289,
+ "temps_total_s": 553.5268363952637,
+ "secondes_par_pas": 18.45089454650879,
+ "ram_pic_mo": 1257.86328125,
+ "reprise": false
+}

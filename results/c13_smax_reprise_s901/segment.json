@@ -1,0 +1,5 @@
+{
+ "arret_a": 15,
+ "reprise_possible": true,
+ "max_steps": 30
+}

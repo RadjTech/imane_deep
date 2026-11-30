@@ -87,3 +87,11 @@ C11-bis clos ✔. Objectif suivant choisi par l'utilisatrice : modèle gratuit 2
 boutons sur français élargi (philosophie : alternative au LLM classique sur CPU).
 `PLAN_ECHELLE.md` (C12→C15) + `PROTOCOLE_C12.md` (critères pré-enregistrés) commités
 AVANT collecte ; limite GitHub **6 h/essai** intégrée (segments ≤ 5 h 30).
+
+## 27/11 (nuit) — C13 terminé ✔ : le palier 28,6 M tient, reprise EXACTE
+
+4 essais (smax 30 pas, const 30 pas, coupure+reprise 15+15) ; 3 amendements datés avant
+tout essai réussi (gouffre mémoire delta + évals : kills 137 diagnostiqués, dh=32, lot 4,
+blocs d'éval 4). V1-V4 tous ✔, vérification indépendante concordante. C15 peut s'écrire
+(chaîne de segments ≤ 5 h 30 validée en mécanique). Collecte C12 en cours en parallèle
+(13 œuvres, 7,4 M car. à la dernière lecture).

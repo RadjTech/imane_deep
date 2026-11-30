@@ -1,0 +1,27 @@
+{
+ "variante": "smax",
+ "types": [
+  "smax",
+  "smax",
+  "smax",
+  "smax"
+ ],
+ "phi": "hist",
+ "seed": 901,
+ "budget": 30,
+ "d_model": 768,
+ "couches": 4,
+ "tetes": 24,
+ "T": 256,
+ "lot": 4,
+ "corpus": "fr1m",
+ "params": 28621056,
+ "val_entiere_best": 2.5738503907316472,
+ "pas_best": 30,
+ "val_entiere_final": 2.5738503907316472,
+ "train_final": 2.571295738220215,
+ "temps_total_s": 417.4792444705963,
+ "secondes_par_pas": 13.915974815686544,
+ "ram_pic_mo": 1309.38671875,
+ "reprise": true
+}
