@@ -81,3 +81,9 @@ smax reste devant dlind (+0.058) ; tout le monde finit à son minimum → encore
 
 **Suite** : fr5m_v2 à 60 000 pas (protocole à écrire avant, ~2 h sur GitHub) — à déclencher
 par l'utilisateur si souhaité ; sinon le programme est clos sur ces conclusions.
+## 27/11 (soir) — Nouvelle phase : échelle gratuite (décision utilisateur)
+
+C11-bis clos ✔. Objectif suivant choisi par l'utilisatrice : modèle gratuit 20-40 M de
+boutons sur français élargi (philosophie : alternative au LLM classique sur CPU).
+`PLAN_ECHELLE.md` (C12→C15) + `PROTOCOLE_C12.md` (critères pré-enregistrés) commités
+AVANT collecte ; limite GitHub **6 h/essai** intégrée (segments ≤ 5 h 30).

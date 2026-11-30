@@ -485,3 +485,17 @@ alors que smax gagnait de +0.087 à T=96. V2 inchangée (infirmée, 3 seeds, ant
 C11-bis ✅ terminé. Levier suivant mesuré par la pente : fr5m_v2 à 60 000 pas (protocole à
 écrire avant) devrait fermer le trou avec le compteur. Le duel des mécanismes est clos :
 smax pour la qualité, dlind-const pour le coût à long contexte.
+## Nouvelle phase (décision utilisateur, 2026-11-27) : échelle gratuite — PLAN_ECHELLE.md
+
+**Objectif choisi** : palier gratuit 20-40 M de boutons (la taille Qwen = ~147 années-processeur,
+hors philosophie), domaine **français élargi** (romans + essais/histoire + sciences/voyages +
+XVIIIᵉ, auteurs morts avant 1910, pas de traductions), GitHub Actions gratuits avec la limite
+**6 h par essai** intégrée au design (segments ≤ 5 h 30 + reprise). Rappel cadrage : le projet
+est bien une **alternative au bloc attention softmax** des LLM classiques (delta rule, état fixe
+0,8 Ko, vitesse constante) + poids ternaires (C4-C5) — le palier gratuit est l'échelle où cette
+alternative devient intéressante en absolu sur CPU.
+
+**C12 lancé** : liste 115 œuvres + 4 test (garde-fou intégré), collecteur resumable,
+PROTOCOLE_C12.md commité avant construction (critères C12-V1 ≥ 60 M car., V2 gardes,
+V3 n-gramme référence). Phases suivantes : C13 essai d'échelle local, C14 sonde de pente,
+C15 grand entraînement segmenté.
