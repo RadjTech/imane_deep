@@ -176,7 +176,7 @@ def main():
         if pas % a.eval_every == 0 or pas == a.max_steps:
             pv = float(np.mean([hn.forward(P, cfg, *hn.prendre_batch(va, c8g.LOT, c8g.T, rng))[1]
                                 for _ in range(10)]))
-            pe = cc.eval_entiere(P, cfg, Xv, Yv)
+            pe = cc.eval_entiere(P, cfg, Xv, Yv, B=4)  # blocs réduits : pic RAM à d=768 (métrique identique, pondérée par tokens)
             h.append((pas, float(perte), pv, pe, time.time() - t0))
             print(f"{pas:>6} | train {float(perte):.4f} | val {pv:.4f} | "
                   f"val entière {pe:.4f} | {time.time() - t0:.0f}s", flush=True)
