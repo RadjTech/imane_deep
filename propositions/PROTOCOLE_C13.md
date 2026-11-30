@@ -63,3 +63,20 @@ ERREUR de ma part — les piles réelles de C3b sont `smax,smax` et `dlind,dlind
 Corrigé ci-dessus : types réels doublés (×4 couches) et comptage refait :
 smax ×4 = 28 606 464, dlind-const ×4 = 28 606 496 (+32 boutons, négligeable).
 Tous les autres critères (V1-V4, seuils, reprise ±1e-10) restent inchangés.
+
+---
+
+## Amendement n°2 (daté, toujours AVANT tout essai réussi — le lot 8 a été TUÉ par le noyau : RAM du bac à sable mesurée à 1,9 Go)
+
+Constat (c'est le rôle de C13 de le révéler) : d = 768 × 4 couches × T = 256 × lot 8
+dépassera la mémoire du bac à sable (1,9 Go, kills 137 dès le premier pas) et TIENT
+sur GitHub (7 Go, 2 cœurs) — le lot 8 reste la cible C15 sur GitHub. Pour les essais
+locaux : **lot 4 (1 024 caractères/pas), un seul essai à la fois (série)**. Conséquences :
+- la vitesse V1 est mesurée au lot 4 et extrapolée **par token** (tokens/s ≈ stables
+  entre lots pour la partie matmat) ; l'extrapolation au lot 8 GitHub sera marquée
+  « estimation » dans les résultats ;
+- le test de reprise V3 est INDÉPENDANT du lot (mécanique d'état) : 15+15 vs 30 au
+  même lot 4, seuil inchangé ±1e-10 ;
+- V2 devient : consigner RAM pic locale au lot 4 + estimer le pic GitHub (lot 8 :
+  activations ×2, paramètres identiques) — décision de faisabilité C15 consignée.
+Tout le reste (critères V1/V3/V4, seed, pas, évals) inchangé.

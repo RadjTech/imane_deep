@@ -111,11 +111,14 @@ def main():
     ap.add_argument("--eval-every", type=int, default=5)
     ap.add_argument("--pas-eval", type=int, default=512)
     ap.add_argument("--periode", type=int, default=5)
+    ap.add_argument("--lot", type=int, default=8,
+                    help="8 = cible GitHub (7 Go) ; 4 = bac à sable 1,9 Go (amendement n°2)")
     ap.add_argument("--arret", type=int, default=None)
     ap.add_argument("--reprendre", action="store_true")
     ap.add_argument("--data", default=os.path.join(RACINE, "data", "fr1m", "corpus.txt"))
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args()
+    c8g.LOT = a.lot  # amendement n°2 : lot réglable (RAM du bac à sable)
     etendre_types(a.variante)
     os.makedirs(a.out_dir, exist_ok=True)
     fini = os.path.join(a.out_dir, "resume.json")
@@ -127,7 +130,7 @@ def main():
     if not a.reprendre and not os.path.exists(os.path.join(a.out_dir, "ENV.json")):
         env = c8g.infos_env()
         env.update({"cycle": "c13", "d_model": c8g.D, "tetes": c8g.TETES, "couches": 4,
-                    "T": c8g.T, "lot": c8g.LOT, "corpus": "data/fr1m",
+                    "T": c8g.T, "lot": a.lot, "corpus": "data/fr1m",
                     "protocole": "propositions/PROTOCOLE_C13.md"})
         with open(os.path.join(a.out_dir, "ENV.json"), "w", encoding="utf-8") as f:
             json.dump(env, f, indent=1, ensure_ascii=False)
@@ -195,7 +198,7 @@ def main():
         np.savez_compressed(os.path.join(a.out_dir, "checkpoint_best.npz"), **meilleurs)
     ve = [r[3] for r in h]
     res = {"variante": a.variante, "types": types.split(","), "phi": phi, "seed": a.seed,
-           "budget": a.max_steps, "d_model": c8g.D, "couches": 4, "T": c8g.T, "lot": c8g.LOT,
+           "budget": a.max_steps, "d_model": c8g.D, "couches": 4, "T": c8g.T, "lot": a.lot,
            "corpus": os.path.basename(os.path.dirname(os.path.abspath(a.data))),
            "params": sum(v.size for v in P.values()),
            "val_entiere_best": meilleur, "pas_best": pas_best,
