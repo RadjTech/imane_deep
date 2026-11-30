@@ -58,7 +58,7 @@ def etendre_types(variante):
     cc.VARIANTES[variante] = (",".join(t + t), phi, nk, delta)
 
 
-def sauver_reprise(chemin, P, opt, pas, meilleur, meilleurs, temps_cumule, rng):
+def sauver_reprise(chemin, P, opt, pas, meilleur, meilleurs, temps_cumule, rng, pas_best):
     d = {}
     for k, v in P.items():
         d["P_" + k] = v
@@ -187,7 +187,7 @@ def main():
                 meilleur, pas_best = pe, pas
                 meilleurs = {k: v.copy() for k, v in P.items()}
         if (pas % a.periode == 0) or (a.arret is not None and pas >= a.arret) or pas == a.max_steps:
-            sauver_reprise(ck, P, opt, pas, meilleur, meilleurs, time.time() - t0, rng)
+            sauver_reprise(ck, P, opt, pas, meilleur, meilleurs, time.time() - t0, rng, pas_best)
         if a.arret is not None and pas >= a.arret:
             with open(os.path.join(a.out_dir, "segment.json"), "w", encoding="utf-8") as f:
                 json.dump({"arret_a": pas, "reprise_possible": True,
