@@ -48,12 +48,13 @@ c8g.TETES = 8
 
 
 def etendre_types(variante):
-    """Étend la variante à 4 couches en doublant sa pile (lin,smax → lin,smax,lin,smax) ;
-    φ/clés normalisées/delta inchangés (extension de profondeur validée en C5)."""
+    """Étend la variante à 4 couches en doublant sa pile RÉELLE (smax,smax → smax×4 ;
+    dlind,dlind → dlind×4 — amendement n°1 du protocole) ; φ/clés normalisées/delta
+    inchangés (extension de profondeur validée en C5)."""
     types, phi, nk, delta = cc.VARIANTES[variante]
     t = types.split(",")
-    if t not in (["lin", "smax"], ["lin", "lin"]):
-        raise SystemExit(f"types inattendus pour l'extension 4 couches : {types}")
+    if len(t) != 2 or len(set(t)) != 1:
+        raise SystemExit(f"pile inattendue pour l'extension 4 couches : {types}")
     cc.VARIANTES[variante] = (",".join(t + t), phi, nk, delta)
 
 

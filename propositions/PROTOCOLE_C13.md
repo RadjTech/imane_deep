@@ -8,11 +8,13 @@ segments ≤ 5 h 30 : c'est LA contrainte de conception de C15).
 
 ## 1. Configuration fixée (comptée avant le protocole)
 
-- **d = 768, 4 têtes… 8 têtes (dimension de tête 96), 4 couches** :
-  `smax` = lin,smax,lin,smax ; `dlind-const` = lin,lin,lin,lin (φ et réglages du
-  mécanisme inchangés, extension de profondeur validée en C5).
-- **28 606 464 boutons pour les DEUX mécanismes** (comptés par `init_params` avant
-  écriture de ce protocole — capacité identique, 114 Mo en fp32).
+- **d = 768, 8 têtes (dimension de tête 96), 4 couches** : piles RÉELLES des variantes
+  (recorrigées par l'amendement n°1 ci-dessous) : `smax` = smax,smax,smax,smax ;
+  `dlind-const` = dlind,dlind,dlind,dlind (φ et réglages du mécanisme inchangés,
+  extension de profondeur validée en C5).
+- **28 606 464 boutons (smax) et 28 606 496 (dlind-const)** — écart 32 boutons
+  (1e-6 relatif, capacité appariée), comptés par `init_params` (comptage corrigé par
+  l'amendement n°1 : le premier comptage utilisait les piles lin,smax par erreur).
 - T = 256, lot 8 (2 048 caractères/pas) ; données **data/fr1m** (disponible — la
   qualité n'est PAS l'objet de C13) ; lr 1e-3, cosinus sur --max-steps, warmup 100
   adapté : boucle **clonée** de `c8_github.entrainer` (créditée dans le script),
@@ -49,3 +51,15 @@ segments ≤ 5 h 30 : c'est LA contrainte de conception de C15).
   `scripts/verif_c13.py` (recalcul indépendant de V3/V4 depuis les CSV bruts).
 - Runs locaux (le bac à sable) — consignés dans le journal ; les runs C15 seront sur
   GitHub avec la MÊME mécanique validée ici.
+
+
+---
+
+## Amendement n°1 (daté, AVANT tout essai — les essais de lancement ont échoué au contrôle de types, aucun pas n'a été fait)
+
+Le §1 initial écrivait les piles de couches `lin,smax,lin,smax` / `lin,lin,lin,lin` :
+ERREUR de ma part — les piles réelles de C3b sont `smax,smax` et `dlind,dlind`
+(les variantes « hybride »/« lin » n'ont jamais servi aux comparaisons C8-C11).
+Corrigé ci-dessus : types réels doublés (×4 couches) et comptage refait :
+smax ×4 = 28 606 464, dlind-const ×4 = 28 606 496 (+32 boutons, négligeable).
+Tous les autres critères (V1-V4, seuils, reprise ±1e-10) restent inchangés.
