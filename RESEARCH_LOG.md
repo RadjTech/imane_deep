@@ -539,3 +539,18 @@ de poids non suivis** (results/c13_* : les .npz à d=768 — déjà hors dépôt
 
 **Résultat** : /home/user = 33 Mo (dépôt 30 Mo : .git 12 + data 14 + tree 4). Histoire git
 intacte (aucun npz jamais suivi), recette de redémarrage inchangée.
+
+---
+
+## Protocole C15 pré-enregistré + amendement C12 n°1 (2026-11-27)
+
+- **C15 écrit AVANT la construction du corpus et tout run** : 9 essais (smax +
+  dlind-const × seeds 911/922/933), 30 000 pas, lot 8, T=256, d=768×4c×24t ; vagues
+  de segments ≤ 5 h 30 chaînées automatiquement (workflow_run + artefacts, reprise
+  c13 EXACTE) ; petit-essai GitHub d'abord pour mesurer s/pas réel au lot 8 ;
+  critères C15-V1..V4 (duel des mécanismes à 28,6 M + pente d'échelle réseau↔compteur) ;
+  pas de moyennage de poids (hors périmètre, serait amendé).
+- **Dépôt PUBLIC vérifié (API 200)** → minutes Actions illimitées gratuites ;
+  seule limite = 6 h/essai, maîtrisée. Coût total : 0 €.
+- **C12 amendement n°1** : visée ≥ 25 M car. nettoyés (cible 30-40 M) — plafond de
+  stockage du bac à sable (raison datée dans l'amendement) ; C15 = 1,5-2,5 époques.

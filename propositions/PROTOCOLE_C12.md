@@ -41,3 +41,17 @@ dans les mêmes proportions que fr5m_v2 (convention du dépôt), sorties :
 Aucun chiffre inventé ; critères non modifiables après voir les résultats ; les corpus
 existants (fr1m, fr5m, fr5m_v2, test_oeuvres*) intouchables ; « établi » uniquement à
 ≥ 3 seeds ; le test n'est lu qu'après décision de construction définitive.
+
+
+---
+
+## Amendement n°1 (daté 2026-11-27, AVANT toute construction)
+
+**Visée de taille ajustée : ≥ 25 M de caractères nettoyés (cible 30-40 M)** au lieu de
+≥ 60 M — raison, consignée : le plafond de la zone de sauvegarde du bac à sable
+(~128 Mo, dépassé et corrigé ce jour, voir RESEARCH_LOG) impose de garder le dépôt
+complet sous ~100 Mo ; 40 M de caractères ≈ 40 Mo dans l'arbre (~12-15 Mo packés).
+La règle C12-V1 devient : si < 25 M nettoyés → vague de collecte complémentaire avant
+tout modèle ; entre 25 et 40 M → construire tel quel (le plafond par auteur et le
+nettoyage restent ceux du protocole). Le budget C15 (30 000 pas, ~61 M de caractères
+vus) reste cohérent : 1,5-2,5 époques. Aucun autre critère changé.
