@@ -20,8 +20,10 @@ des mécanismes à 28,6 M de boutons.
   `dlind,dlind,dlind,dlind`), T = 256, **lot 8** (2 048 caractères/pas), lr 1e-3,
   warmup 100, cosinus sur --max-steps TOTAL (le plan de taux est le même pour tous les
   segments — recalculé depuis le pas courant, cf. reprise C13).
-- Variantes : **smax** et **dlind-const** (le duel) — dlind-elu1 ajouté SI vague de
-  budget supplémentaire décidée après coup (amendement, pas de shopping).
+- Variantes : **smax, dlind-elu1, dlind-const** (les trois, comme C8/C11b — erratum
+  daté : le §1 initial disait 2 variantes = 6 essais, en contradiction avec la matrice
+  de 9 ; or les essais d'une vague sont PARALLÈLES : passer de 6 à 9 ne change ni le
+  temps mural ni le coût, uniquement plus de science).
 - Seeds **911, 922, 933** (neufs, jamais utilisés). Dossiers : `results/c15_<v>_s<seed>`.
 - Données : **data/fr100m** (corpus C12, à construire) + `data/test_oeuvres_echelle.txt`.
 - **Budget total 30 000 pas** (~61 M de caractères vus ≈ 1,5-2 époques du corpus visé
@@ -68,3 +70,19 @@ moyennage de poids entre machines dans cette version (hors périmètre — serai
 amendement daté avec son propre critère) ; le plafond de stockage du bac à sable
 impose : le robot ne commite que mesures et journaux (pas de npz — règle *.npz déjà
 en place), et fr100m reste ≤ ~40 M de caractères (amendement C12 n°1).
+
+
+---
+
+## Amendement n°1 (daté 2026-11-27, AVANT la première vague — contrainte de coût d'évaluation à d = 768)
+
+Extrapolation mesurée depuis C9/C13 : evaluer_fixe à d = 768, T = 256 ≈ 130 caractères/s
+(estimation ×0,3) → le test intégral de fr100m (~2-4 M de caractères) prendrait ~4-8 h
+par évaluation et par essai : plus que la limite de 6 h par essai. Règle pré-enregistrée :
+- **test = les 500 000 premiers caractères** de data/fr100m/test.txt (découpe déterministe,
+  décidée avant toute évaluation ; ≈ 1 h) ;
+- **œuvres echelle = intégralité** (~1,2 M car. ≈ 2,5 h) ;
+- **poids best uniquement** (pas_best == budget dans tous les runs C8-C11b ; le final
+  n'apporte rien et doublerait le coût) ;
+- le caractère « lu une fois » est inchangé : une seule évaluation du test par essai,
+  à la fin du budget total, jamais pendant l'entraînement.

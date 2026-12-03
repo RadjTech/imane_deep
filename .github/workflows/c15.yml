@@ -1,0 +1,335 @@
+# C15 — grand entraînement segmenté (PROTOCOLE_C15.md, pré-enregistré avant tout run).
+# Limite GitHub Actions : 6 h PAR ESSAI (job) → chaque essai d'une vague s'arrête DOUCEMENT
+# à 5 h 30 (--segment-max-s 19800) et reprend à la vague suivante depuis l'artefact
+# (checkpoint_reprise.npz — reprise validée EXACTE en C13). Les vagues se chaînent
+# automatiquement (gh workflow run) jusqu'au budget total de 30 000 pas, puis le test
+# est lu UNE FOIS (c15_final.py) et l'analyse pré-enregistrée est commise sur main.
+# Déclenchement manuel : onglet Actions → « C15 grand entraînement » → Run workflow :
+#   petit-essai : 2 essais de 200 pas → mesure s/pas et RAM au lot 8 sur GitHub (rien d'enregistré).
+#   complet     : une VAGUE (9 essais parallèles ≤ 5 h 30) ; relance auto jusqu'à 30 000 pas.
+name: C15 grand entraînement
+run-name: "C15 vague ${{ inputs.vague || 1 }} (${{ inputs.mode }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "petit-essai : mesure de vitesse. complet : une vague d'entraînement (chaînage auto)."
+        required: true
+        default: petit-essai
+        type: choice
+        options:
+          - petit-essai
+          - complet
+      vague:
+        description: "numéro de vague (1 = démarrage frais ; laisser le chaînage gérer)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: c15-grand-entrainement
+  cancel-in-progress: false
+
+env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  PYTHONIOENCODING: utf-8
+  PYTHONDONTWRITEBYTECODE: "1"
+  SEGMENT_MAX_S: "19800"   # 5 h 30 ; la limite GitHub est 6 h par essai
+
+jobs:
+  preparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      matrice: ${{ steps.liste.outputs.matrice }}
+      mode: ${{ steps.mode.outputs.mode }}
+      vague: ${{ steps.mode.outputs.vague }}
+      prev: ${{ steps.mode.outputs.prev }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "numpy==2.3.5"
+      - name: Garde-fous
+        run: |
+          set -euo pipefail
+          python experiments/hybrid_numpy.py --check-grads
+          python scripts/gardefou_conformite.py
+          python scripts/c3b_controles.py --check
+          for v in smax dlind-elu1 dlind-const; do python scripts/c8_github.py --controle-c7 --variante "$v"; done
+      - name: Corpus fr100m conforme (construit par C12)
+        run: |
+          set -euo pipefail
+          test -f data/fr100m/corpus.txt
+          test -f data/fr100m/test.txt
+          test -f data/test_oeuvres_echelle.txt
+          python scripts/verifier_corpus.py --dossier data/fr100m
+      - name: Mode et vague
+        id: mode
+        env:
+          MODE: ${{ inputs.mode }}
+          VAGUE: ${{ inputs.vague }}
+        run: |
+          set -euo pipefail
+          V="${VAGUE:-1}"; MODE="${MODE:-petit-essai}"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "vague=$V" >> "$GITHUB_OUTPUT"
+          echo "prev=$((V - 1))" >> "$GITHUB_OUTPUT"
+      - name: Liste des essais
+        id: liste
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          python scripts/c15_matrice.py "$MODE" >> "$GITHUB_OUTPUT"
+
+  entrainer:
+    needs: preparer
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.preparer.outputs.matrice) }}
+    env:
+      VARIANTE: ${{ matrix.variante }}
+      SEED: ${{ matrix.seed }}
+      BUDGET: ${{ matrix.budget }}
+      VAGUE: ${{ needs.preparer.outputs.vague }}
+      PREV: ${{ needs.preparer.outputs.prev }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "numpy==2.3.5"
+      - name: Reprendre la vague précédente (artefact)
+        if: ${{ needs.preparer.outputs.mode == 'complet' && fromJSON(needs.preparer.outputs.vague) > 1 }}
+        uses: actions/download-artifact@v4
+        with:
+          name: c15w${{ needs.preparer.outputs.prev }}_${{ matrix.tag }}
+          path: artefacts
+      - name: Restaurer le dossier de l'essai
+        if: ${{ needs.preparer.outputs.mode == 'complet' && fromJSON(needs.preparer.outputs.vague) > 1 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          find artefacts -mindepth 1 -maxdepth 1 -type d -exec cp -r {} results/ \;
+          ls -la "results/${{ matrix.tag }}" || true
+      - name: Entrainement (segment ≤ 5 h 30, reprise exacte)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ matrix.tag }}"
+          [[ "$TAG" =~ ^c15(essai)?_[a-z0-9-]+_s[0-9]+$ ]] || { echo "nom d'essai inattendu"; exit 1; }
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p "results/$TAG"
+          if [ -f "results/$TAG/resume.json" ]; then echo "essai déjà terminé — sauté"; exit 0; fi
+          ARGS=""
+          if [ -f "results/$TAG/checkpoint_reprise.npz" ]; then ARGS="--reprendre"; fi
+          if [ "${{ needs.preparer.outputs.mode }}" = "complet" ]; then ARGS="$ARGS --segment-max-s $SEGMENT_MAX_S"; fi
+          python -u scripts/c15_controles.py --variante "$VARIANTE" --seed "$SEED" --max-steps "$BUDGET" $ARGS \
+            --out-dir "results/$TAG" 2>&1 | tee train_run.log
+          mv train_run.log "results/$TAG/train.log"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: c15w${{ needs.preparer.outputs.vague }}_${{ matrix.tag }}
+          path: results/${{ env.TAG }}/
+          retention-days: 90
+          if-no-files-found: error
+
+  rassembler:
+    needs: [preparer, entrainer]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      fini: ${{ steps.etat.outputs.fini }}
+      vague: ${{ steps.etat.outputs.vague }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "numpy==2.3.5"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: c15w${{ needs.preparer.outputs.vague }}_*
+          path: artefacts
+      - name: Ranger les essais
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results artefacts
+          find artefacts -mindepth 1 -maxdepth 1 -type d -exec cp -r {} results/ \;
+          echo "Essais recuperes : $(find results -maxdepth 1 -type d -name 'c15*' | wc -l)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: État des essais
+        id: etat
+        shell: bash
+        run: |
+          set -euo pipefail
+          FINIS=0; TOTAL=0
+          for d in results/c15_*; do
+            [ -d "$d" ] || continue
+            TOTAL=$((TOTAL + 1))
+            if [ -f "$d/resume.json" ]; then FINIS=$((FINIS + 1)); fi
+            if [ -f "$d/historique.csv" ]; then
+              echo "« $d » : dernier pas $(tail -n 1 "$d/historique.csv" | cut -d, -f1)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          echo "vague=${{ needs.preparer.outputs.vague }}" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "petit-essai" ]; then echo "fini=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$TOTAL" -gt 0 ] && [ "$FINIS" -eq "$TOTAL" ]; then echo "fini=true" >> "$GITHUB_OUTPUT"; else echo "fini=false" >> "$GITHUB_OUTPUT"; fi
+        env:
+          MODE: ${{ needs.preparer.outputs.mode }}
+      - name: Mesures du petit-essai (s/pas, RAM au lot 8 sur GitHub)
+        if: ${{ needs.preparer.outputs.mode == 'petit-essai' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for d in results/c15essai_*; do
+            python scripts/c15_petit.py "$d" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Enregistrer la vague sur main
+        if: ${{ needs.preparer.outputs.mode == 'complet' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if compgen -G "results/c15_*" > /dev/null; then git add -- results/c15_*; fi
+          if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
+          git commit -q -m "C15 vague ${{ needs.preparer.outputs.vague }} (GitHub Actions) : resultats bruts (mesures, sans poids)"
+          for essai in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then echo "Enregistre sur main"; exit 0; fi
+            sleep 20
+          done
+          echo "Envoi impossible : les resultats restent dans les artefacts"
+          exit 1
+      - name: Chaîner la vague suivante
+        if: ${{ needs.preparer.outputs.mode == 'complet' && steps.etat.outputs.fini == 'false' && fromJSON(steps.etat.outputs.vague) < 15 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SUIVANTE=$(( ${{ steps.etat.outputs.vague }} + 1 ))
+          echo "Vague ${{ steps.etat.outputs.vague }} incomplète — lancement de la vague $SUIVANTE"
+          gh workflow run c15.yml --ref main -f mode=complet -f vague="$SUIVANTE"
+
+  evaluer:
+    needs: [preparer, rassembler]
+    if: ${{ needs.preparer.outputs.mode == 'complet' && needs.rassembler.outputs.fini == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix: ${{ fromJSON(needs.preparer.outputs.matrice) }}
+    env:
+      TAG: ${{ matrix.tag }}
+      VAGUE: ${{ needs.rassembler.outputs.vague }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "numpy==2.3.5"
+      - uses: actions/download-artifact@v4
+        with:
+          name: c15w${{ env.VAGUE }}_${{ matrix.tag }}
+          path: artefacts
+      - name: Restaurer l'essai
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          find artefacts -mindepth 1 -maxdepth 1 -type d -exec cp -r {} results/ \;
+      - name: Test lu UNE fois (500 000 premiers caractères + œuvres, poids best — amendement C15 n°1)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -u scripts/c15_final.py --run-dir "results/$TAG" 2>&1 | tee eval_run.log
+          mv eval_run.log "results/$TAG/eval.log"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: c15f_${{ matrix.tag }}
+          path: results/${{ env.TAG }}/
+          retention-days: 90
+          if-no-files-found: error
+
+  cloturer:
+    needs: [preparer, rassembler, evaluer]
+    if: ${{ needs.preparer.outputs.mode == 'complet' && needs.rassembler.outputs.fini == 'true' && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "numpy==2.3.5"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: c15f_*
+          path: artefacts
+      - name: Ranger les essais complets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results artefacts
+          find artefacts -mindepth 1 -maxdepth 1 -type d -exec cp -r {} results/ \;
+      - name: Analyse pré-enregistrée et vérification
+        shell: bash
+        run: |
+          set -uo pipefail
+          { python scripts/analyse_c15.py && python scripts/verif_c15.py; } > analyse.txt 2>&1 || echo "ANALYSE INCOMPLETE" >> analyse.txt
+          { echo '```'; cat analyse.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: c15-resultats
+          path: |
+            results/c15_*/
+            results/c15_analyse.json
+            propositions/RESULTATS_C15_brut.md
+            analyse.txt
+            !**/*.npz
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Enregistrer les résultats finaux sur main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if compgen -G "results/c15_*" > /dev/null; then git add -- results/c15_*; fi
+          for f in results/c15_analyse.json propositions/RESULTATS_C15_brut.md; do
+            if [ -f "$f" ]; then git add -- "$f"; fi
+          done
+          if git diff --cached --quiet; then echo "Rien a enregistrer"; exit 0; fi
+          git commit -q -m "C15 (GitHub Actions) : resultats finaux (test lu une fois, analyse + verification)"
+          for essai in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then echo "Enregistre sur main"; exit 0; fi
+            sleep 20
+          done
+          echo "Envoi impossible : les resultats restent dans l'artefact c15-resultats"
+          exit 1
