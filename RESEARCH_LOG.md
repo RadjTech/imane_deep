@@ -515,3 +515,27 @@ protégés intacts.
 
 > Détail : `propositions/RESULTATS_C13.md` ; runs results/c13_*_s901 (seed 901 unique,
 > 30 pas, aucune conclusion de qualité — test non lu).
+
+---
+
+## Nettoyage du bac à sable — plafond de la zone de sauvegarde (2026-11-27)
+
+**Constat** : la zone de sauvegarde du bac à sable (~128 Mo) était dépassée → des fichiers
+pouvaient disparaître à chaque fin de tour (c'est ce qui explique la perte de
+data/fr1m/test.txt, restauré et vérifié par son SHA-256). Cause : **1,9 Go de checkpoints
+de poids non suivis** (results/c13_* : les .npz à d=768 — déjà hors dépôt grâce à la règle
+*.npz du .gitignore, mais présents dans l'ARBRE de travail que la sauvegarde compte aussi).
+
+**Fait** :
+- suppression des *.npz de results/ (C13 ET anciens cycles locaux — convention du dépôt :
+  les poids ne sont jamais conservés ni suivis ; TOUTES les mesures JSON/CSV/log conservées,
+  vérification V3 indépendante refonctionne depuis les CSV) ;
+- déplacement des sources brutes hors zone (vers /tmp, re-téléchargeables) :
+  sources_brut (relève), sources_fr, sources_fr_v2, sources_brut_echelle (collecte C12 en
+  cours, reprise OK sur ses 14 œuvres) ;
+- e-gestion future : garder /home/user < ~100 Mo ; à la construction fr100m, viser
+  ~30-40 M de caractères (arbre + .git doivent rester sous le plafond — amendement C12
+  à écrire AVANT la construction).
+
+**Résultat** : /home/user = 33 Mo (dépôt 30 Mo : .git 12 + data 14 + tree 4). Histoire git
+intacte (aucun npz jamais suivi), recette de redémarrage inchangée.

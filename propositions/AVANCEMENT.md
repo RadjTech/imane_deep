@@ -95,3 +95,10 @@ tout essai réussi (gouffre mémoire delta + évals : kills 137 diagnostiqués, 
 blocs d'éval 4). V1-V4 tous ✔, vérification indépendante concordante. C15 peut s'écrire
 (chaîne de segments ≤ 5 h 30 validée en mécanique). Collecte C12 en cours en parallèle
 (13 œuvres, 7,4 M car. à la dernière lecture).
+
+## 27/11 (nuit) — Nettoyage stockage ✔ (33 Mo, plafond respecté)
+
+Plafond de sauvegarde (~128 Mo) dépassé par 1,9 Go de npz non suivis dans l'arbre (C13) ;
+npz supprimés (mesures conservées), sources brutes déplacées vers /tmp (collecte relancée,
+reprise ✔ 14 œuvres), journal mis à jour. Conséquence C12 : visée fr100m ajustée
+(~30-40 M car.) à écrire en amendement AVANT construction — le dépôt doit rester < ~100 Mo.
